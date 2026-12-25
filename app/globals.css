@@ -103,6 +103,7 @@ table.datos { border-collapse: collapse; width: 100%; }
 .herramientas.dos { grid-template-columns: minmax(0, 1fr) auto; }
 .seleccion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 1.1rem; border-bottom: 1px solid var(--formulario); }
 .seleccion .opcion { font-weight: 600; }
+.seleccion .fila { flex-wrap: nowrap; }
 .conmutador { display: flex; border: 1px solid var(--verde); border-radius: 4px; overflow: hidden; }
 .conmutador button { border: 0; background: var(--papel); color: var(--verde); font: inherit; font-weight: 600; padding: 0 0.9rem; min-height: 2.5rem; cursor: pointer; }
 .conmutador button[aria-pressed=true] { background: var(--verde); color: #fff; }
@@ -111,6 +112,7 @@ table.datos { border-collapse: collapse; width: 100%; }
   .herramientas { grid-template-columns: minmax(0, 1fr) auto; }
   .herramientas > :first-child { grid-column: 1 / -1; }
   .herramientas.dos { grid-template-columns: minmax(0, 1fr); }
+  .seleccion { flex-wrap: wrap; gap: 0.4rem 1rem; }
   .tarjeta .portada { height: 5rem; }
 }
 

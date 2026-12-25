@@ -10,7 +10,7 @@ import type { PreguntaBanco } from '@/lib/tipos'
 type Fila = { tematica: string; incluir: boolean; preguntas: PreguntaBanco[] }
 const LOTE = 1_500_000
 
-export function Importador({ temas }: { temas: string[] }) {
+export function Importador({ temas, banco }: { temas: string[]; banco?: { id: number; nombre: string } }) {
   const [lectura, setLectura] = useState<Lectura | null>(null)
   const [filas, setFilas] = useState<Fila[]>([])
   const [error, setError] = useState('')
@@ -71,7 +71,7 @@ export function Importador({ temas }: { temas: string[] }) {
           const lote = [partes.shift()!]
           let peso = lote[0].length
           while (partes.length && lote.length < 50 && peso + partes[0].length < LOTE) { peso += partes[0].length; lote.push(partes.shift()!) }
-          const r = await enviar('/api/importar/preguntas', { headers: { 'Content-Type': 'application/json' }, body: `{"tematica":${JSON.stringify(f.tematica)},"preguntas":[${lote.join(',')}]}` })
+          const r = await enviar('/api/importar/preguntas', { headers: { 'Content-Type': 'application/json' }, body: `{${banco ? `"banco":${banco.id},` : ''}"tematica":${JSON.stringify(f.tematica)},"preguntas":[${lote.join(',')}]}` })
           suma.nuevas += r.nuevas; suma.repetidas += r.repetidas
           hecho += lote.length
           setAvance({ hecho, total })
@@ -100,14 +100,14 @@ export function Importador({ temas }: { temas: string[] }) {
       <div className="hoja aire pila">
         <label className="campo">Archivos XML
           <input type="file" accept=".xml,text/xml" multiple disabled={!!avance} onChange={(e) => elegir(e.target.files)} />
-          <small>Expórtalos desde Moodle con el formato «Moodle XML». Puedes elegir varios. Cada categoría del archivo se guarda como un banco.</small>
+          <small>Expórtalos desde Moodle con el formato «Moodle XML». Puedes elegir varios. {banco ? `Todas sus preguntas irán a ${banco.nombre}. Las que ya estén no se repiten.` : 'Cada categoría del archivo se guarda como un banco.'}</small>
         </label>
       </div>
       {error && <p className="aviso mal" role="alert">{error}</p>}
       {fin && (
         <div className="aviso bien pila" role="status">
           <p><strong>{fin.nuevas} preguntas guardadas.</strong>{fin.repetidas > 0 && ` ${fin.repetidas} ya estaban en su banco y no se repitieron.`}</p>
-          <div className="fila"><Link className="boton lleno" href="/admin/bancos">Ver los bancos</Link><Link className="boton" href="/admin">Ir a cursos</Link></div>
+          <div className="fila"><Link className="boton lleno" href={banco ? `/admin/bancos/${banco.id}` : '/admin/bancos'}>{banco ? 'Ver el banco' : 'Ver los bancos'}</Link><Link className="boton" href="/admin">Ir a cursos</Link></div>
         </div>
       )}
       {lectura && filas.length > 0 && (
@@ -118,8 +118,8 @@ export function Importador({ temas }: { temas: string[] }) {
             {filas.map((f, i) => (
               <li key={i}>
                 <input type="checkbox" checked={f.incluir} aria-label={`Incluir ${f.tematica}`} onChange={(e) => cambiar(i, { incluir: e.target.checked })} />
-                <label className="cuerpo campo">Banco<input list="temas" value={f.tematica} onChange={(e) => cambiar(i, { tematica: e.target.value })} /></label>
-                <span className="num">{f.preguntas.length} preguntas{temas.includes(f.tematica.trim()) && <><br /><span className="chico suave">Se suman al que ya existe</span></>}</span>
+                {banco ? <strong className="cuerpo">{f.tematica}</strong> : <label className="cuerpo campo">Banco<input list="temas" value={f.tematica} onChange={(e) => cambiar(i, { tematica: e.target.value })} /></label>}
+                <span className="num">{f.preguntas.length} preguntas{!banco && temas.includes(f.tematica.trim()) && <><br /><span className="chico suave">Se suman al que ya existe</span></>}</span>
                 <VistaPrevia preguntas={f.preguntas} previa={previa} />
               </li>
             ))}

@@ -68,6 +68,13 @@ export async function eliminarBanco(id: number) {
   await eliminarBancos([id])
   redirect('/admin/bancos')
 }
+/** Borra las preguntas y deja los bancos. Los simuladores al azar conservan cuántas toman de cada uno. */
+export async function vaciarBancos(bancos: number[]) {
+  await exigirAdmin()
+  await sql`delete from preguntas where tematica_id = any(${enteros(bancos)}::int[])`
+  await limpiarArchivos()
+  refrescar()
+}
 /** Preguntas de un banco, resumidas, para elegirlas una por una en un simulador. */
 export async function preguntasDeBanco(id: number) {
   await exigirAdmin()

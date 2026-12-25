@@ -7,7 +7,7 @@ import { exigirAdmin } from '@/lib/auth'
 import { crearCopia, solucion, visible } from '@/lib/calificar'
 import { sql } from '@/lib/db'
 import type { Datos } from '@/lib/tipos'
-import { eliminarPregunta, eliminarBanco, renombrarBanco } from '../../acciones'
+import { eliminarPregunta, eliminarBanco, renombrarBanco, vaciarBancos } from '../../acciones'
 
 const POR_PAGINA = 25
 type Fila = { id: number; nombre: string; enunciado: string; retro: string; datos: Datos }
@@ -22,7 +22,13 @@ export default async function PaginaBanco({ params, searchParams }: { params: Pr
   const filas = await sql<Fila[]>`select id, nombre, enunciado, retro, datos from preguntas where tematica_id = ${id} order by id limit ${POR_PAGINA} offset ${(pag - 1) * POR_PAGINA}`
   return (
     <>
-      <div className="titulo"><div><Link className="volver" href="/admin/bancos">Bancos de preguntas</Link><h1>{t.nombre}</h1><p className="suave">{t.n} preguntas</p></div></div>
+      <div className="titulo"><div><Link className="volver" href="/admin/bancos">Bancos de preguntas</Link><h1>{t.nombre}</h1><p className="suave">{t.n} {t.n === 1 ? 'pregunta' : 'preguntas'}</p></div>
+        <div className="fila">
+          <Link className="boton lleno" href={`/admin/bancos/subir?banco=${id}`}>Agregar preguntas</Link>
+          {t.n > 0 && <Confirmar className="boton rojo" accion={vaciarBancos.bind(null, [id])} texto="Vaciar banco" pregunta={`¿Borrar sus ${t.n} preguntas y dejar el banco vacío?`} />}
+        </div>
+      </div>
+      {!t.n && <p className="hoja vacio">Este banco está vacío. Agrega preguntas desde un XML para volver a usarlo.</p>}
       <details>
         <summary>Cambiar nombre o eliminar el banco</summary>
         <div className="hoja aire pila">
