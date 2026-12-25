@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<quiz>
+  <question type="category"><category><text>$course$/top/Verb to be</text></category></question>
+  <question type="multichoice">
+    <name><text>PREGUNTA 00001</text></name>
+    <questiontext format="html"><text><![CDATA[<p>She ____ a police officer.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Con <em>he, she, it</em> se usa <strong>is</strong>.</p>]]></text></generalfeedback>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answer fraction="0" format="html"><text><![CDATA[am]]></text></answer>
+    <answer fraction="100" format="html"><text><![CDATA[is]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[are]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[be]]></text></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>PREGUNTA 00002</text></name>
+    <questiontext format="html"><text><![CDATA[<p>They ____ at the station right now.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Con <em>we, you, they</em> se usa <strong>are</strong>.</p>]]></text></generalfeedback>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answer fraction="0" format="html"><text><![CDATA[is]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[am]]></text></answer>
+    <answer fraction="100" format="html"><text><![CDATA[are]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[was]]></text></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>PREGUNTA 00003</text></name>
+    <questiontext format="html"><text><![CDATA[<p>____ you ready for the test?</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>En las preguntas el verbo va antes del sujeto.</p>]]></text></generalfeedback>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answer fraction="0" format="html"><text><![CDATA[Is]]></text></answer>
+    <answer fraction="100" format="html"><text><![CDATA[Are]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[Am]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[Do]]></text></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>PREGUNTA 00004</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Completa con el verbo <em>to be</em> en presente: I ____ from Ecuador.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Con <em>I</em> siempre se usa <strong>am</strong>.</p>]]></text></generalfeedback>
+    <usecase>0</usecase>
+    <answer fraction="100" format="plain_text"><text>am</text></answer>
+  </question>
+  <question type="truefalse">
+    <name><text>PREGUNTA 00005</text></name>
+    <questiontext format="html"><text><![CDATA[<p>La oración <strong>«He are my friend»</strong> es correcta.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Lo correcto es <em>He is my friend</em>.</p>]]></text></generalfeedback>
+    <answer fraction="0" format="plain_text"><text>true</text></answer>
+    <answer fraction="100" format="plain_text"><text>false</text></answer>
+  </question>
+  <question type="category"><category><text>$course$/top/Past simple</text></category></question>
+  <question type="multichoice">
+    <name><text>PREGUNTA 00006</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Yesterday we ____ to the park.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>El pasado de <em>go</em> es <strong>went</strong>.</p>]]></text></generalfeedback>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answer fraction="0" format="html"><text><![CDATA[go]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[goes]]></text></answer>
+    <answer fraction="100" format="html"><text><![CDATA[went]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[gone]]></text></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>PREGUNTA 00007</text></name>
+    <questiontext format="html"><text><![CDATA[<p>She ____ her homework last night.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Después de <em>did not</em> el verbo va en su forma base.</p>]]></text></generalfeedback>
+    <single>true</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answer fraction="0" format="html"><text><![CDATA[don't finish]]></text></answer>
+    <answer fraction="100" format="html"><text><![CDATA[didn't finish]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[didn't finished]]></text></answer>
+    <answer fraction="0" format="html"><text><![CDATA[doesn't finish]]></text></answer>
+  </question>
+  <question type="multichoice">
+    <name><text>PREGUNTA 00008</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Marca los verbos <strong>regulares</strong>.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[<p>Los regulares forman el pasado con <em>-ed</em>: walked, studied.</p>]]></text></generalfeedback>
+    <single>false</single>
+    <shuffleanswers>true</shuffleanswers>
+    <answer fraction="50" format="html"><text><![CDATA[walk]]></text></answer>
+    <answer fraction="50" format="html"><text><![CDATA[study]]></text></answer>
+    <answer fraction="-50" format="html"><text><![CDATA[eat]]></text></answer>
+    <answer fraction="-50" format="html"><text><![CDATA[buy]]></text></answer>
+  </question>
+  <question type="shortanswer">
+    <name><text>PREGUNTA 00009</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Escribe el pasado simple de <em>buy</em>.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[]]></text></generalfeedback>
+    <usecase>0</usecase>
+    <answer fraction="100" format="plain_text"><text>bought</text></answer>
+  </question>
+  <question type="matching">
+    <name><text>PREGUNTA 00010</text></name>
+    <questiontext format="html"><text><![CDATA[<p>Une cada verbo con su pasado simple.</p>]]></text></questiontext>
+    <generalfeedback format="html"><text><![CDATA[]]></text></generalfeedback>
+    <shuffleanswers>true</shuffleanswers>
+    <subquestion format="html"><text><![CDATA[see]]></text><answer><text>saw</text></answer></subquestion>
+    <subquestion format="html"><text><![CDATA[take]]></text><answer><text>took</text></answer></subquestion>
+    <subquestion format="html"><text><![CDATA[write]]></text><answer><text>wrote</text></answer></subquestion>
+    <subquestion format="html"><text><![CDATA[]]></text><answer><text>writed</text></answer></subquestion>
+  </question>
+</quiz>
