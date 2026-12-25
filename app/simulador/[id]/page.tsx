@@ -29,9 +29,8 @@ export default async function PaginaSimulador({ params, searchParams }: { params
       <Barra u={u} />
       <main className="angosto">
         <div className="titulo"><div>
-          <Link className="volver" href="/inicio">Mis simuladores</Link>
+          <Link className="volver" href={`/curso/${s.curso_id}`}>{s.curso}</Link>
           <h1>{s.nombre}</h1>
-          <p className="suave">{s.curso}</p>
         </div></div>
         <div className="hoja aire pila">
           {s.instrucciones && <p style={{ whiteSpace: 'pre-line' }}>{s.instrucciones}</p>}

@@ -67,6 +67,29 @@ table.datos { border-collapse: collapse; width: 100%; }
 .datos thead th { border-top: 0; font-weight: 600; color: var(--suave); font-size: 0.875rem; white-space: nowrap; }
 .datos .der { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
+/* Tarjetas del alumno */
+.tarjetas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1.25rem; }
+.tarjeta { position: relative; display: flex; flex-direction: column; background: var(--papel); border: 1px solid var(--formulario); border-radius: 6px; overflow: hidden; }
+.tarjeta:hover { border-color: var(--verde); }
+.tarjeta:hover h2 a, .tarjeta:hover h3 a { text-decoration: underline; }
+.tarjeta:has(a:focus-visible) { outline: 3px solid #e0a100; outline-offset: 2px; }
+.tarjeta .portada { display: block; width: 100%; height: 6.5rem; }
+.tarjeta .interior { flex: 1; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; }
+.tarjeta h2 a, .tarjeta h3 a { color: var(--tinta); text-decoration: none; outline: none; overflow-wrap: anywhere; }
+.tarjeta h2 a::after, .tarjeta h3 a::after { content: ''; position: absolute; inset: 0; }
+.tarjeta h3 { font-size: 1.1rem; }
+.tarjeta .pie { margin-top: auto; padding-top: 0.5rem; display: grid; gap: 0.85rem; }
+.herramientas { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.75rem; }
+.conmutador { display: flex; border: 1px solid var(--verde); border-radius: 4px; overflow: hidden; }
+.conmutador button { border: 0; background: var(--papel); color: var(--verde); font: inherit; font-weight: 600; padding: 0 0.9rem; min-height: 2.5rem; cursor: pointer; }
+.conmutador button[aria-pressed=true] { background: var(--verde); color: #fff; }
+.conmutador button:focus-visible { outline-offset: -4px; }
+@media (max-width: 40rem) {
+  .herramientas { grid-template-columns: minmax(0, 1fr) auto; }
+  .herramientas > :first-child { grid-column: 1 / -1; }
+  .tarjeta .portada { height: 5rem; }
+}
+
 /* Controles */
 .boton { display: inline-flex; align-items: center; justify-content: center; min-height: 2.6rem; padding: 0.45rem 1rem; border: 1px solid var(--verde); border-radius: 4px; background: var(--papel); color: var(--verde); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
 .boton:hover { background: var(--bien-claro); }

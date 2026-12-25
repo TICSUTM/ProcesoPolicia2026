@@ -35,6 +35,14 @@ export function Examen({ id, nombre, preguntas, respuestas: iniciales, solucione
     return j as { error?: string; solucion?: Solucion; terminado?: boolean }
   }, [id, router])
 
+  /** Copia en esta pestaña de lo que falta confirmar, para no perderlo de vista si se recarga la página. */
+  const respaldar = useCallback(() => {
+    try {
+      if (pendientes.current.size) sessionStorage.setItem(`intento-${id}`, JSON.stringify([...pendientes.current]))
+      else sessionStorage.removeItem(`intento-${id}`)
+    } catch {}
+  }, [id])
+
   /** Envía las respuestas pendientes de una en una; si no hay red, reintenta cada 4 segundos. */
   const vaciar = useCallback((): Promise<boolean> => {
     if (vuelo.current) return vuelo.current.then((ok) => (ok && pendientes.current.size ? vaciar() : ok))
@@ -47,6 +55,7 @@ export function Examen({ id, nombre, preguntas, respuestas: iniciales, solucione
           const [orden, respuesta] = pendientes.current.entries().next().value!
           await pedir({ accion: 'guardar', orden, respuesta })
           if (pendientes.current.get(orden) === respuesta) pendientes.current.delete(orden)
+          respaldar()
         }
         setEstado('guardado')
         return true
@@ -57,7 +66,20 @@ export function Examen({ id, nombre, preguntas, respuestas: iniciales, solucione
       } finally { vuelo.current = null }
     })()
     return vuelo.current
-  }, [pedir])
+  }, [pedir, respaldar])
+
+  useEffect(() => {
+    try {
+      const previas = JSON.parse(sessionStorage.getItem(`intento-${id}`) ?? '[]') as [number, Respuesta][]
+      const utiles = new Map(previas.filter(([o]) => { const i = preguntas.findIndex((p) => p.orden === o); return i >= 0 && !hechas[i] }))
+      if (!utiles.size) return
+      for (const [o, x] of utiles) if (!pendientes.current.has(o)) pendientes.current.set(o, x)
+      setRespuestas((v) => v.map((x, i) => (utiles.has(preguntas[i].orden) ? utiles.get(preguntas[i].orden)! : x)))
+      vaciar()
+    } catch {}
+    // Solo al abrir la página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const terminar = useCallback(async () => {
     setEnviando(true)
@@ -103,6 +125,7 @@ export function Examen({ id, nombre, preguntas, respuestas: iniciales, solucione
     const p = preguntas[actual]
     setRespuestas((v) => v.map((x, i) => (i === actual ? r : x)))
     pendientes.current.set(p.orden, r)
+    respaldar()
     setEstado('guardando')
     clearTimeout(espera.current)
     espera.current = setTimeout(vaciar, typeof r === 'string' ? 600 : 50)
@@ -116,6 +139,7 @@ export function Examen({ id, nombre, preguntas, respuestas: iniciales, solucione
     const i = actual
     try {
       pendientes.current.delete(preguntas[i].orden)
+      respaldar()
       await vuelo.current
       const j = await pedir({ accion: 'comprobar', orden: preguntas[i].orden, respuesta: respuestas[i] })
       if (j.solucion) { setSoluciones((v) => v.map((x, k) => (k === i ? j.solucion! : x))); if (!pendientes.current.size) setEstado('guardado') }

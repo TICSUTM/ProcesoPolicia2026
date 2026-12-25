@@ -1,52 +1,49 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { Barra } from '@/componentes/barra'
+import { Portada } from '@/componentes/portada'
+import { Tablero } from '@/componentes/tablero'
 import { exigirUsuario } from '@/lib/auth'
-import { sql } from '@/lib/db'
-import { fecha, num } from '@/lib/fechas'
-import { cerrarVencidos, estadoDe, simuladoresDe } from '@/lib/intentos'
+import { tableroDe } from '@/lib/tablero'
 
-export const metadata: Metadata = { title: 'Mis simuladores' }
+export const metadata: Metadata = { title: 'Mis cursos' }
 
 export default async function Inicio() {
   const u = await exigirUsuario()
-  await cerrarVencidos({ usuario: u.id })
-  const lista = await simuladoresDe(u)
-  const uso = await sql`select simulador_id, count(*)::int as n, max(nota / nota_max) as mejor, bool_or(fin is null) as abierto from intentos where usuario_id = ${u.id} group by 1`
-  const cursos = [...new Set(lista.map((s) => s.curso_id))].map((id) => lista.filter((s) => s.curso_id === id))
+  const todos = await tableroDe(u)
+  const cursos = [...new Set(todos.map((s) => s.curso_id))].map((id) => todos.filter((s) => s.curso_id === id))
+  // Con un solo curso se muestran de una vez sus simuladores, para ahorrar un paso.
+  const unico = cursos.length === 1
   return (
     <>
       <Barra u={u} />
       <main>
-        <h1>Mis simuladores</h1>
-        {!lista.length && <p className="hoja vacio">Todavía no tienes simuladores asignados. Cuando tu profesor te asigne uno, aparecerá aquí.</p>}
-        {cursos.map((ss) => (
-          <section className="seccion" key={ss[0].curso_id}>
-            <h2>{ss[0].curso}</h2>
-            <ul className="lista hoja">
-              {ss.map((s) => {
-                const x = uso.find((v) => v.simulador_id === s.id)
-                const e = estadoDe(s, x?.n ?? 0)
-                return (
-                  <li key={s.id}>
-                    <div className="cuerpo">
-                      <h3>{s.nombre}</h3>
-                      <p className="suave">{s.preguntas} preguntas, {s.minutos ? `${s.minutos} minutos` : 'sin límite de tiempo'}</p>
-                      {x?.mejor != null && <p className="chico">Tu mejor nota: <strong className="num">{num(x.mejor * Number(s.nota_max))} de {num(s.nota_max)}</strong></p>}
-                      {e === 'pronto' && <p className="chico">Abre el {fecha(s.abre)}</p>}
-                      {e === 'abierto' && s.cierra && <p className="chico">Cierra el {fecha(s.cierra)}</p>}
+        <h1>{unico ? cursos[0][0].curso : 'Mis cursos'}</h1>
+        {!cursos.length && <p className="hoja vacio">Todavía no tienes simuladores asignados. Cuando tu profesor te asigne uno, aparecerá aquí.</p>}
+        {unico && <Tablero simuladores={cursos[0]} vistaInicial={(await cookies()).get('vista')?.value === 'lista' ? 'lista' : 'tarjetas'} />}
+        {cursos.length > 1 && (
+          <ul className="tarjetas">
+            {cursos.map((ss) => {
+              const hechos = ss.filter((s) => s.intentos > 0).length
+              return (
+                <li className="tarjeta" key={ss[0].curso_id}>
+                  <Portada semilla={ss[0].curso_id * 3} />
+                  <div className="interior">
+                    <h2><Link href={`/curso/${ss[0].curso_id}`}>{ss[0].curso}</Link></h2>
+                    <div className="pie">
+                      <div className="tema chico">
+                        <span>Simuladores practicados</span><strong className="num">{hechos} de {ss.length}</strong>
+                        <div className="medida"><i style={{ width: `${(hechos / ss.length) * 100}%` }} /></div>
+                      </div>
+                      <span className="boton lleno" aria-hidden="true">Entrar</span>
                     </div>
-                    {!s.publicado && <span className="estado gris">Borrador</span>}
-                    {e === 'cerrado' && <span className="estado gris">Cerrado</span>}
-                    <Link className={`boton ${x?.abierto || e === 'abierto' ? 'lleno' : ''}`} href={`/simulador/${s.id}`}>
-                      {x?.abierto ? 'Continuar' : e === 'abierto' ? 'Practicar' : 'Ver'}<span className="oculto"> {s.nombre}</span>
-                    </Link>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </main>
     </>
   )
