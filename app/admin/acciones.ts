@@ -11,10 +11,28 @@ const ids = (f: FormData, k: string) => f.getAll(k).map(Number).filter(Number.is
 const refrescar = () => revalidatePath('/', 'layout')
 
 // Cursos y temáticas
-export async function crearCurso(f: FormData) {
+const enteros = (l: unknown) => (Array.isArray(l) ? l.filter((x): x is number => Number.isInteger(x)) : [])
+
+export async function crearCurso(nombre: string, alumnos: number[]): Promise<string | null> {
   await exigirAdmin()
-  const nombre = txt(f, 'nombre')
-  if (nombre) await sql`insert into cursos (nombre) values (${nombre})`
+  const n = String(nombre).replace(/\s+/g, ' ').trim().slice(0, 200)
+  if (!n) return 'Escribe el nombre del curso.'
+  const [otro] = await sql`select 1 from cursos where lower(nombre) = lower(${n})`
+  if (otro) return `Ya existe un curso llamado «${n}».`
+  await sql.begin(async (tx) => {
+    const [c] = await tx`insert into cursos (nombre) values (${n}) returning id`
+    await tx`insert into acceso_cursos (usuario_id, curso_id) select id, ${c.id}::int from usuarios where rol = 'estudiante' and id = any(${enteros(alumnos)}::int[])`
+  })
+  refrescar()
+  return null
+}
+export async function cambiarAlumnosCurso(curso: number, agregar: number[], quitar: number[]) {
+  await exigirAdmin()
+  await sql.begin(async (tx) => {
+    await tx`delete from acceso_cursos where curso_id = ${curso} and usuario_id = any(${enteros(quitar)}::int[])`
+    await tx`insert into acceso_cursos (usuario_id, curso_id) select u.id, c.id from usuarios u, cursos c
+      where c.id = ${curso} and u.rol = 'estudiante' and u.id = any(${enteros(agregar)}::int[]) on conflict do nothing`
+  })
   refrescar()
 }
 export async function renombrarCurso(id: number, f: FormData) {

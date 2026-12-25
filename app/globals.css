@@ -80,6 +80,21 @@ table.datos { border-collapse: collapse; width: 100%; }
 .tarjeta h3 { font-size: 1.1rem; }
 .tarjeta .pie { margin-top: auto; padding-top: 0.5rem; display: grid; gap: 0.85rem; }
 .tarjeta.nueva { border-style: dashed; border-color: #6f9685; background: none; }
+.tarjeta.nueva:hover { background: var(--papel); }
+.mas { flex: 1; min-height: 12rem; display: grid; align-content: center; justify-items: center; gap: 0.5rem; border: 0; background: none; color: var(--verde); font: inherit; font-weight: 600; cursor: pointer; }
+.mas span { font-size: 9rem; line-height: 0.75; font-weight: 300; }
+.mas:focus-visible { outline-offset: -6px; }
+.tarjeta .pie.dos { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.tarjeta .pie button { position: relative; z-index: 1; }
+
+/* Ventanas */
+.modal { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-radius: 6px; background: var(--papel); color: var(--tinta); }
+.modal::backdrop { background: rgb(10 63 47 / 0.55); }
+.modal-caja { padding: 1.4rem; display: grid; gap: 1.1rem; }
+.modal-caja > header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
+.cerrar { flex: none; width: 2.6rem; height: 2.6rem; margin: -0.6rem -0.6rem 0 0; border: 0; background: none; color: var(--suave); font: inherit; font-size: 1.75rem; line-height: 1; cursor: pointer; }
+.cerrar:hover { color: var(--tinta); }
+.elegir { max-height: min(19rem, 40dvh); overflow-y: auto; border: 1px solid var(--formulario-claro); border-radius: 4px; padding: 0.4rem 0.8rem; }
 .cifras { margin: 0; display: grid; gap: 0.25rem; }
 .cifras div { display: flex; justify-content: space-between; gap: 1rem; }
 .cifras dt { color: var(--suave); }

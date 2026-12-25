@@ -12,3 +12,6 @@ export async function opcionesDe(curso: number) {
     preguntas: ps.map((p) => ({ id: p.id as number, tematica_id: p.tematica_id as number, texto: aTexto(p.enunciado).slice(0, 160) })),
   }
 }
+
+export const listaAlumnos = async () =>
+  (await sql<{ id: number; nombre: string; usuario: string }[]>`select id, nombre, usuario from usuarios where rol = 'estudiante' order by nombre`).map((a) => ({ ...a }))

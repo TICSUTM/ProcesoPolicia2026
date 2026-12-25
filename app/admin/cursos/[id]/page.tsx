@@ -4,8 +4,10 @@ import { Confirmar, Enviar } from '@/componentes/botones'
 import { sql } from '@/lib/db'
 import { fecha } from '@/lib/fechas'
 import { exigirAdmin } from '@/lib/auth'
+import { listaAlumnos } from '@/lib/formulario'
 import { simuladoresDe } from '@/lib/intentos'
 import { duplicarSimulador, eliminarCurso, eliminarSimulador, publicarSimulador, renombrarCurso } from '../../acciones'
+import { AlumnosCurso } from '../../modales'
 
 export default async function Curso({ params }: { params: Promise<{ id: string }> }) {
   const u = await exigirAdmin()
@@ -14,9 +16,11 @@ export default async function Curso({ params }: { params: Promise<{ id: string }
   if (!c) notFound()
   const temas = await sql`select t.id, t.nombre, count(p.id)::int as n from tematicas t left join preguntas p on p.tematica_id = t.id where t.curso_id = ${id} group by t.id order by t.nombre`
   const sims = (await simuladoresDe(u)).filter((s) => s.curso_id === id)
+  const alumnos = await listaAlumnos()
+  const inscritos = (await sql`select a.usuario_id from acceso_cursos a join usuarios u on u.id = a.usuario_id where a.curso_id = ${id} and u.rol = 'estudiante'`).map((a) => a.usuario_id as number)
   return (
     <>
-      <div className="titulo"><div><Link className="volver" href="/admin">Cursos</Link><h1>{c.nombre}</h1></div></div>
+      <div className="titulo"><div><Link className="volver" href="/admin">Cursos</Link><h1>{c.nombre}</h1><p className="suave">{inscritos.length} {inscritos.length === 1 ? 'alumno' : 'alumnos'}</p></div><AlumnosCurso curso={id} nombre={c.nombre} alumnos={alumnos} inscritos={inscritos} /></div>
       <section className="seccion">
         <header><h2>Simuladores</h2>{temas.some((t) => t.n) && <Link className="boton lleno" href={`/admin/cursos/${id}/simulador`}>Crear simulador</Link>}</header>
         <ul className="lista hoja">
