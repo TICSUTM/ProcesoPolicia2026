@@ -150,36 +150,32 @@ export async function eliminarSimulador(id: number) {
 }
 
 // Alumnos
-export type Creados = { creados: { nombre: string; usuario: string; clave: string }[]; errores: string[] }
-const sinTildes = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const USUARIO = /^[a-z0-9._@-]{3,60}$/
 
-export async function crearAlumnos(_: Creados | null, f: FormData): Promise<Creados> {
+export type NuevoAlumno = { nombres: string; apellidos: string; usuario: string; clave: string; cursos: number[]; simuladores: number[] }
+export type ErrorAlumno = { campo: 'nombres' | 'apellidos' | 'usuario' | 'clave'; mensaje: string }
+export async function crearAlumno(d: NuevoAlumno): Promise<ErrorAlumno | null> {
   await exigirAdmin()
-  const r: Creados = { creados: [], errores: [] }
-  const lineas = String(f.get('lista') ?? '').split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 100)
-  if (!lineas.length) return { creados: [], errores: ['Escribe al menos un nombre.'] }
-  const cursos = ids(f, 'curso')
-  for (const l of lineas) {
-    const [nombre, u, c] = l.split(',').map((x) => x.trim())
-    let usuario = u?.toLowerCase()
-    if (!nombre) { r.errores.push(`«${l}»: falta el nombre.`); continue }
-    if (usuario && !USUARIO.test(usuario)) { r.errores.push(`${nombre}: el usuario «${usuario}» solo puede tener letras sin tilde, números, punto o guion, y al menos 3 caracteres.`); continue }
-    if (c && c.length < 6) { r.errores.push(`${nombre}: la contraseña debe tener al menos 6 caracteres.`); continue }
-    if (!usuario) {
-      const p = nombre.split(/\s+/).map(sinTildes).filter(Boolean)
-      const base = (p.length > 1 ? `${p[0]}.${p[p.length > 3 ? 2 : 1]}` : p[0] ?? '').padEnd(3, '0')
-      usuario = base
-      for (let k = 2; (await sql`select 1 from usuarios where usuario = ${usuario}`).length; k++) usuario = `${base}${k}`
-    }
-    const clave = c || generarClave()
-    const [n] = await sql`insert into usuarios (usuario, nombre, clave) values (${usuario}, ${nombre.slice(0, 200)}, ${await cifrarClave(clave)}) on conflict do nothing returning id`
-    if (!n) { r.errores.push(`${nombre}: el usuario «${usuario}» ya existe.`); continue }
-    await sql`insert into acceso_cursos (usuario_id, curso_id) select ${n.id}, id from cursos where id = any(${cursos}::int[])`
-    r.creados.push({ nombre, usuario, clave })
-  }
+  const limpio = (x: string) => String(x).replace(/\s+/g, ' ').trim().slice(0, 100)
+  const nombres = limpio(d.nombres)
+  const apellidos = limpio(d.apellidos)
+  const usuario = String(d.usuario).trim().toLowerCase()
+  const clave = String(d.clave)
+  if (!nombres) return { campo: 'nombres', mensaje: 'Escribe los nombres.' }
+  if (!apellidos) return { campo: 'apellidos', mensaje: 'Escribe los apellidos.' }
+  if (!USUARIO.test(usuario)) return { campo: 'usuario', mensaje: 'Usa al menos 3 caracteres: letras sin tilde, números, punto o guion.' }
+  if (clave.length < 6 || clave.length > 200 || clave !== clave.trim()) return { campo: 'clave', mensaje: 'Usa al menos 6 caracteres, sin espacios al inicio ni al final.' }
+  const cifrada = await cifrarClave(clave)
+  const creado = await sql.begin(async (tx) => {
+    const [n] = await tx`insert into usuarios (usuario, nombre, clave) values (${usuario}, ${`${nombres} ${apellidos}`}, ${cifrada}) on conflict do nothing returning id`
+    if (!n) return false
+    await tx`insert into acceso_cursos select ${n.id}, id from cursos where id = any(${d.cursos}::int[])`
+    await tx`insert into acceso_simuladores select ${n.id}, id from simuladores where id = any(${d.simuladores}::int[]) and not (curso_id = any(${d.cursos}::int[]))`
+    return true
+  })
+  if (!creado) return { campo: 'usuario', mensaje: `El usuario «${usuario}» ya existe. Elige otro.` }
   refrescar()
-  return r
+  return null
 }
 export async function guardarAlumno(id: number, _: string | null, f: FormData) {
   const yo = await exigirAdmin()
