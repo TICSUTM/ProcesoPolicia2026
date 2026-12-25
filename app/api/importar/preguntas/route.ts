@@ -21,11 +21,9 @@ function limpiarDatos(d: Datos): Datos | null {
 
 export async function POST(req: Request) {
   if ((await usuarioActual())?.rol !== 'admin') return Response.json({ error: 'Vuelve a ingresar como administrador.' }, { status: 403 })
-  const { curso, tematica, preguntas } = (await req.json()) as { curso: number; tematica: string; preguntas: PreguntaBanco[] }
+  const { tematica, preguntas } = (await req.json()) as { tematica: string; preguntas: PreguntaBanco[] }
   const nombre = s(tematica).trim().slice(0, 200)
-  if (!nombre || !Array.isArray(preguntas) || !Number.isInteger(curso)) return Response.json({ error: 'Faltan datos para guardar.' }, { status: 400 })
-  const [c] = await sql`select 1 from cursos where id = ${curso}`
-  if (!c) return Response.json({ error: 'El curso ya no existe.' }, { status: 404 })
+  if (!nombre || !Array.isArray(preguntas)) return Response.json({ error: 'Faltan datos para guardar.' }, { status: 400 })
 
   const filas = preguntas.flatMap((p) => {
     const datos = limpiarDatos(p.datos)
@@ -34,8 +32,8 @@ export async function POST(req: Request) {
     return [{ nombre: s(p.nombre).slice(0, 300), tipo: datos.tipo, enunciado, retro: limpiarHtml(s(p.retro)), datos, huella: huella(JSON.stringify([enunciado, datos])) }]
   })
   const nuevas = await sql.begin(async (tx) => {
-    const [t] = await tx`insert into tematicas (curso_id, nombre) values (${curso}, ${nombre})
-      on conflict (curso_id, nombre) do update set nombre = excluded.nombre returning id`
+    const [t] = await tx`insert into tematicas (nombre) values (${nombre})
+      on conflict (nombre) do update set nombre = excluded.nombre returning id`
     let k = 0
     for (const f of filas) {
       const r = await tx`insert into preguntas (tematica_id, nombre, tipo, enunciado, retro, datos, huella)

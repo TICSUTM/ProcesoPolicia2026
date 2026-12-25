@@ -100,6 +100,9 @@ table.datos { border-collapse: collapse; width: 100%; }
 .cifras dt { color: var(--suave); }
 .cifras dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .herramientas { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0.75rem; }
+.herramientas.dos { grid-template-columns: minmax(0, 1fr) auto; }
+.seleccion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 1.1rem; border-bottom: 1px solid var(--formulario); }
+.seleccion .opcion { font-weight: 600; }
 .conmutador { display: flex; border: 1px solid var(--verde); border-radius: 4px; overflow: hidden; }
 .conmutador button { border: 0; background: var(--papel); color: var(--verde); font: inherit; font-weight: 600; padding: 0 0.9rem; min-height: 2.5rem; cursor: pointer; }
 .conmutador button[aria-pressed=true] { background: var(--verde); color: #fff; }
@@ -107,6 +110,7 @@ table.datos { border-collapse: collapse; width: 100%; }
 @media (max-width: 40rem) {
   .herramientas { grid-template-columns: minmax(0, 1fr) auto; }
   .herramientas > :first-child { grid-column: 1 / -1; }
+  .herramientas.dos { grid-template-columns: minmax(0, 1fr); }
   .tarjeta .portada { height: 5rem; }
 }
 
@@ -203,7 +207,8 @@ legend { font-weight: 700; font-size: 1.1rem; padding: 0; margin-bottom: 0.75rem
 @media (max-width: 34rem) {
   h1 { font-size: 1.5rem; }
   .barra form > span { display: none; }
-  .barra nav { order: 3; flex-basis: 100%; margin-left: -0.7rem; }
+  .barra nav { order: 3; flex-basis: 100%; margin-inline: -0.5rem; gap: 0; justify-content: space-between; }
+  .barra nav a { padding-inline: 0.5rem; }
   .barra > div { justify-content: space-between; }
 }
 

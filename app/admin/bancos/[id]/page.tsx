@@ -7,27 +7,27 @@ import { exigirAdmin } from '@/lib/auth'
 import { crearCopia, solucion, visible } from '@/lib/calificar'
 import { sql } from '@/lib/db'
 import type { Datos } from '@/lib/tipos'
-import { eliminarPregunta, eliminarTematica, renombrarTematica } from '../../acciones'
+import { eliminarPregunta, eliminarBanco, renombrarBanco } from '../../acciones'
 
 const POR_PAGINA = 25
 type Fila = { id: number; nombre: string; enunciado: string; retro: string; datos: Datos }
 
-export default async function Tematica({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pagina?: string }> }) {
+export default async function PaginaBanco({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pagina?: string }> }) {
   await exigirAdmin()
   const id = Number((await params).id)
-  const [t] = Number.isInteger(id) ? await sql`select t.*, c.nombre as curso, (select count(*)::int from preguntas where tematica_id = t.id) as n from tematicas t join cursos c on c.id = t.curso_id where t.id = ${id}` : []
+  const [t] = Number.isInteger(id) ? await sql`select t.id, t.nombre, (select count(*)::int from preguntas where tematica_id = t.id) as n from tematicas t where t.id = ${id}` : []
   if (!t) notFound()
   const paginas = Math.max(1, Math.ceil(t.n / POR_PAGINA))
   const pag = Math.min(paginas, Math.max(1, Math.floor(Number((await searchParams).pagina)) || 1))
   const filas = await sql<Fila[]>`select id, nombre, enunciado, retro, datos from preguntas where tematica_id = ${id} order by id limit ${POR_PAGINA} offset ${(pag - 1) * POR_PAGINA}`
   return (
     <>
-      <div className="titulo"><div><Link className="volver" href={`/admin/cursos/${t.curso_id}`}>{t.curso}</Link><h1>{t.nombre}</h1><p className="suave">{t.n} preguntas</p></div></div>
+      <div className="titulo"><div><Link className="volver" href="/admin/bancos">Bancos de preguntas</Link><h1>{t.nombre}</h1><p className="suave">{t.n} preguntas</p></div></div>
       <details>
-        <summary>Cambiar nombre o eliminar la temática</summary>
+        <summary>Cambiar nombre o eliminar el banco</summary>
         <div className="hoja aire pila">
-          <FormAccion accion={renombrarTematica.bind(null, id)} boton="Guardar nombre"><label className="campo">Nombre<input name="nombre" defaultValue={t.nombre} required /></label></FormAccion>
-          <div><Confirmar className="boton rojo" accion={eliminarTematica.bind(null, id, t.curso_id)} texto="Eliminar temática" pregunta={`Se borrarán sus ${t.n} preguntas. Las notas anteriores se conservan.`} /></div>
+          <FormAccion accion={renombrarBanco.bind(null, id)} boton="Guardar nombre"><label className="campo">Nombre<input name="nombre" defaultValue={t.nombre} required /></label></FormAccion>
+          <div><Confirmar className="boton rojo" accion={eliminarBanco.bind(null, id)} texto="Eliminar banco" pregunta={`Se borrarán sus ${t.n} preguntas. Los simuladores que lo usan se quedan sin ellas. Las notas anteriores se conservan.`} /></div>
         </div>
       </details>
       {filas.map((f, k) => {

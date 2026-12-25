@@ -13,7 +13,7 @@ export default async function Nuevo({ params }: { params: Promise<{ id: string }
   return (
     <>
       <div className="titulo"><div><Link className="volver" href={`/admin/cursos/${id}`}>{c.nombre}</Link><h1>Crear simulador</h1></div></div>
-      <FormSimulador {...await opcionesDe(id)} inicial={{
+      <FormSimulador {...await opcionesDe(id)} deBanco={{}} inicial={{
         curso: id, nombre: '', instrucciones: '', seleccion: 'azar', tematicas: [], preguntas: [], minutos: '20', intentos: '', notaMax: '10', penalizacion: '0',
         mezclarPreguntas: true, mezclarOpciones: true, revision: 'final', abre: '', cierra: '', publicado: true, alumnos: [],
       }} />

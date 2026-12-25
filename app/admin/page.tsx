@@ -13,8 +13,11 @@ const n = (x: number) => x.toLocaleString('es-EC')
 export default async function Cursos() {
   await exigirAdmin()
   const cursos = await sql`
-    select c.id, c.nombre, (select count(*) from tematicas t where t.curso_id = c.id)::int as temas,
-      (select count(*) from preguntas p join tematicas t on t.id = p.tematica_id where t.curso_id = c.id)::int as preguntas,
+    select c.id, c.nombre, (
+        select count(distinct b) from (
+          select x.tematica_id as b from simulador_tematicas x join simuladores s on s.id = x.simulador_id where s.curso_id = c.id
+          union all select p.tematica_id from simulador_preguntas x join simuladores s on s.id = x.simulador_id join preguntas p on p.id = x.pregunta_id where s.curso_id = c.id
+        ) q)::int as bancos,
       (select count(*) from simuladores s where s.curso_id = c.id)::int as simuladores,
       array(select u.id from acceso_cursos a join usuarios u on u.id = a.usuario_id where a.curso_id = c.id and u.rol = 'estudiante' order by u.id) as inscritos
     from cursos c order by c.id`
@@ -31,8 +34,7 @@ export default async function Cursos() {
               <dl className="cifras">
                 <div><dt>Simuladores</dt><dd>{n(c.simuladores)}</dd></div>
                 <div><dt>Alumnos</dt><dd>{n(c.inscritos.length)}</dd></div>
-                <div><dt>Temáticas</dt><dd>{n(c.temas)}</dd></div>
-                <div><dt>Preguntas</dt><dd>{n(c.preguntas)}</dd></div>
+                <div><dt>Bancos en uso</dt><dd>{n(c.bancos)}</dd></div>
               </dl>
               <div className="pie dos">
                 <span className="boton lleno" aria-hidden="true">Abrir</span>

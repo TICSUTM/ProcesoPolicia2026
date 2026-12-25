@@ -27,10 +27,19 @@ create table if not exists cursos (
 );
 create table if not exists tematicas (
   id serial primary key,
-  curso_id int not null references cursos on delete cascade,
-  nombre text not null,
-  unique (curso_id, nombre)
+  nombre text not null
 );
+-- Antes cada temática pertenecía a un curso; ahora son bancos que sirven para todos.
+-- La columna curso_id de las bases antiguas se conserva, pero ya no se usa.
+do $$ begin
+  if exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'tematicas' and column_name = 'curso_id' and is_nullable = 'NO') then
+    alter table tematicas drop constraint if exists tematicas_curso_id_fkey;
+    alter table tematicas alter column curso_id drop not null;
+    update tematicas t set nombre = t.nombre || ' (' || t.id || ')'
+      where exists (select 1 from tematicas o where o.nombre = t.nombre and o.id < t.id);
+  end if;
+end $$;
+create unique index if not exists tematicas_nombre on tematicas (nombre);
 create table if not exists preguntas (
   id serial primary key,
   tematica_id int not null references tematicas on delete cascade,

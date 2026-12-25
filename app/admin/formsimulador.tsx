@@ -1,13 +1,12 @@
 'use client'
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
-import { guardarSimulador, type DatosSimulador } from './acciones'
+import { guardarSimulador, preguntasDeBanco, type DatosSimulador } from './acciones'
 
 type Tema = { id: number; nombre: string; n: number }
-type P = { id: number; tematica_id: number; texto: string }
 type Alumno = { id: number; nombre: string; porCurso: boolean }
 
-export function FormSimulador({ inicial, temas, preguntas, alumnos }: { inicial: DatosSimulador; temas: Tema[]; preguntas: P[]; alumnos: Alumno[] }) {
+export function FormSimulador({ inicial, temas, deBanco, alumnos }: { inicial: DatosSimulador; temas: Tema[]; deBanco: Record<number, number>; alumnos: Alumno[] }) {
   const [d, setD] = useState(inicial)
   const [error, setError] = useState('')
   const [guardando, empezar] = useTransition()
@@ -17,6 +16,12 @@ export function FormSimulador({ inicial, temas, preguntas, alumnos }: { inicial:
   const total = d.seleccion === 'azar' ? d.tematicas.reduce((s, t) => s + (t.cantidad || 0), 0) : d.preguntas.length
   const alternar = (l: number[], x: number) => (l.includes(x) ? l.filter((y) => y !== x) : [...l, x])
   const min = Number(d.minutos)
+  const [banco, setBanco] = useState(deBanco)
+  const [buscar, setBuscar] = useState('')
+  const simple = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  // Los que ya tienen preguntas tomadas se ven siempre, aunque no coincidan con la búsqueda.
+  const elegidas = (id: number) => d.preguntas.filter((x) => banco[x] === id).length
+  const visibles = temas.filter((t) => simple(t.nombre).includes(simple(buscar.trim())) || (d.seleccion === 'azar' ? cantidad(t.id) : elegidas(t.id)) > 0)
 
   return (
     <form className="pila" style={{ gap: '1.75rem' }} onSubmit={(e) => { e.preventDefault(); setError(''); empezar(async () => { const m = await guardarSimulador(d); if (m) setError(m) }) }}>
@@ -29,13 +34,14 @@ export function FormSimulador({ inicial, temas, preguntas, alumnos }: { inicial:
         <div className="pila">
           <h2>Preguntas</h2>
           <div>
-            <label className="opcion"><input type="radio" name="sel" checked={d.seleccion === 'azar'} onChange={() => pon({ seleccion: 'azar' })} /><span>Al azar por temática <span className="suave">(cambian en cada intento)</span></span></label>
+            <label className="opcion"><input type="radio" name="sel" checked={d.seleccion === 'azar'} onChange={() => pon({ seleccion: 'azar' })} /><span>Al azar de cada banco <span className="suave">(cambian en cada intento)</span></span></label>
             <label className="opcion"><input type="radio" name="sel" checked={d.seleccion === 'fija'} onChange={() => pon({ seleccion: 'fija' })} /><span>Preguntas que yo elija</span></label>
           </div>
+          {temas.length > 8 && <label><span className="oculto">Buscar banco</span><input type="search" placeholder="Buscar banco" value={buscar} onChange={(e) => setBuscar(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault() }} /></label>}
           {d.seleccion === 'azar' ? (
             <div className="tabla"><table className="datos">
-              <thead><tr><th>Temática</th><th>Cuántas tomar</th></tr></thead>
-              <tbody>{temas.map((t) => (
+              <thead><tr><th>Banco</th><th>Cuántas tomar</th></tr></thead>
+              <tbody>{visibles.map((t) => (
                 <tr key={t.id}><td style={{ verticalAlign: 'middle' }}>{t.nombre}</td><td>
                   <div className="fila" style={{ flexWrap: 'nowrap' }}>
                     <input type="number" inputMode="numeric" min={0} max={t.n} style={{ width: '5.5rem' }} aria-label={`Preguntas de ${t.nombre}`} value={cantidad(t.id) || ''} placeholder="0" onChange={(e) => ponCantidad(t.id, Math.floor(Number(e.target.value)) || 0)} />
@@ -46,17 +52,10 @@ export function FormSimulador({ inicial, temas, preguntas, alumnos }: { inicial:
                 </td></tr>
               ))}</tbody>
             </table></div>
-          ) : temas.filter((t) => t.n).map((t) => {
-            const suyas = preguntas.filter((p) => p.tematica_id === t.id)
-            const elegidas = suyas.filter((p) => d.preguntas.includes(p.id)).length
-            return (
-              <details key={t.id}><summary>{t.nombre} <span className="suave num" style={{ fontWeight: 400 }}>{elegidas} de {t.n}</span></summary>
-                <div style={{ maxHeight: '22rem', overflowY: 'auto', paddingLeft: '0.3rem' }}>
-                  {suyas.map((p) => <label className="opcion" key={p.id}><input type="checkbox" checked={d.preguntas.includes(p.id)} onChange={() => pon({ preguntas: alternar(d.preguntas, p.id) })} /><span>{p.texto}</span></label>)}
-                </div>
-              </details>
-            )
-          })}
+          ) : visibles.filter((t) => t.n).map((t) => (
+            <ElegirPreguntas key={t.id} tema={t} elegidas={d.preguntas} cuantas={elegidas(t.id)} alternar={(id) => { setBanco((v) => ({ ...v, [id]: t.id })); pon({ preguntas: alternar(d.preguntas, id) }) }} />
+          ))}
+          {!visibles.length && <p className="suave">Ningún banco coincide.</p>}
           <p role="status"><strong className="num">{total} {total === 1 ? 'pregunta' : 'preguntas'} en total</strong>{total > 0 && min > 0 && `, unos ${min * 60 / total >= 90 ? `${(min / total).toLocaleString('es-EC', { maximumFractionDigits: 1 })} minutos` : `${Math.round(min * 60 / total)} segundos`} para cada una`}</p>
           <div>
             <label className="opcion"><input type="checkbox" checked={d.mezclarPreguntas} onChange={(e) => pon({ mezclarPreguntas: e.target.checked })} />Mezclar el orden de las preguntas</label>
@@ -102,5 +101,21 @@ export function FormSimulador({ inicial, temas, preguntas, alumnos }: { inicial:
       {error && <p className="aviso mal" role="alert">{error}</p>}
       <div className="fila"><button className="boton lleno" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar simulador'}</button><Link className="enlace" href={`/admin/cursos/${d.curso}`}>Cancelar</Link></div>
     </form>
+  )
+}
+
+/** Un banco desplegable; sus preguntas se cargan al abrirlo. */
+function ElegirPreguntas({ tema, elegidas, cuantas, alternar }: { tema: Tema; elegidas: number[]; cuantas: number; alternar: (id: number) => void }) {
+  const [lista, setLista] = useState<{ id: number; texto: string }[] | null>(null)
+  const [falla, setFalla] = useState(false)
+  const cargar = () => { setFalla(false); preguntasDeBanco(tema.id).then(setLista, () => setFalla(true)) }
+  return (
+    <details onToggle={(e) => { if (e.currentTarget.open && !lista) cargar() }}>
+      <summary>{tema.nombre} <span className="suave num" style={{ fontWeight: 400 }}>{cuantas} de {tema.n}</span></summary>
+      <div style={{ maxHeight: '22rem', overflowY: 'auto', paddingLeft: '0.3rem' }}>
+        {falla ? <p>No se pudieron cargar. <button type="button" className="enlace" onClick={cargar}>Reintentar</button></p> : !lista && <p className="suave">Cargando…</p>}
+        {lista?.map((p) => <label className="opcion" key={p.id}><input type="checkbox" checked={elegidas.includes(p.id)} onChange={() => alternar(p.id)} /><span>{p.texto}</span></label>)}
+      </div>
+    </details>
   )
 }

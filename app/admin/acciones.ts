@@ -5,12 +5,13 @@ import { exigirAdmin } from '@/lib/auth'
 import { cifrarClave, generarClave } from '@/lib/claves'
 import { sql } from '@/lib/db'
 import { deCampo } from '@/lib/fechas'
+import { aTexto } from '@/lib/html'
 
 const txt = (f: FormData, k: string, max = 200) => String(f.get(k) ?? '').trim().slice(0, max)
 const ids = (f: FormData, k: string) => f.getAll(k).map(Number).filter(Number.isInteger)
 const refrescar = () => revalidatePath('/', 'layout')
 
-// Cursos y temáticas
+// Cursos y bancos de preguntas
 const enteros = (l: unknown) => (Array.isArray(l) ? l.filter((x): x is number => Number.isInteger(x)) : [])
 
 export async function crearCurso(nombre: string, alumnos: number[]): Promise<string | null> {
@@ -44,26 +45,34 @@ export async function renombrarCurso(id: number, f: FormData) {
 export async function eliminarCurso(id: number) {
   await exigirAdmin()
   await sql`delete from cursos where id = ${id}`
-  await limpiarArchivos()
   refrescar()
   redirect('/admin')
 }
-export async function renombrarTematica(id: number, _: string | null, f: FormData) {
+export async function renombrarBanco(id: number, _: string | null, f: FormData) {
   await exigirAdmin()
   const nombre = txt(f, 'nombre')
-  if (!nombre) return 'Escribe un nombre.'
-  const [otra] = await sql`select 1 from tematicas where nombre = ${nombre} and id <> ${id} and curso_id = (select curso_id from tematicas where id = ${id})`
-  if (otra) return 'Ya hay otra temática con ese nombre en el curso.'
+  if (!nombre) return 'Error: escribe un nombre.'
+  const [otra] = await sql`select 1 from tematicas where nombre = ${nombre} and id <> ${id}`
+  if (otra) return 'Error: ya hay otro banco con ese nombre.'
   await sql`update tematicas set nombre = ${nombre} where id = ${id}`
   refrescar()
   return 'Nombre guardado.'
 }
-export async function eliminarTematica(id: number, curso: number) {
+export async function eliminarBancos(bancos: number[]) {
   await exigirAdmin()
-  await sql`delete from tematicas where id = ${id}`
+  await sql`delete from tematicas where id = any(${enteros(bancos)}::int[])`
   await limpiarArchivos()
   refrescar()
-  redirect(`/admin/cursos/${curso}`)
+}
+export async function eliminarBanco(id: number) {
+  await eliminarBancos([id])
+  redirect('/admin/bancos')
+}
+/** Preguntas de un banco, resumidas, para elegirlas una por una en un simulador. */
+export async function preguntasDeBanco(id: number) {
+  await exigirAdmin()
+  const ps = await sql`select id, enunciado from preguntas where tematica_id = ${id} order by id`
+  return ps.map((p) => ({ id: p.id as number, texto: aTexto(p.enunciado).slice(0, 160) }))
 }
 export async function eliminarPregunta(id: number) {
   await exigirAdmin()
@@ -106,19 +115,19 @@ export async function guardarSimulador(d: DatosSimulador): Promise<string> {
   if (abre && cierra && abre >= cierra) return 'La fecha de cierre debe ser posterior a la de apertura.'
   if (!['azar', 'fija'].includes(d.seleccion) || !['inmediata', 'final', 'nunca'].includes(d.revision)) return 'Hay una opción no válida.'
 
-  const disponibles = await sql`select t.id, t.nombre, count(p.id)::int as n from tematicas t left join preguntas p on p.tematica_id = t.id where t.curso_id = ${d.curso} group by t.id`
+  const disponibles = await sql`select t.id, t.nombre, count(p.id)::int as n from tematicas t left join preguntas p on p.tematica_id = t.id group by t.id`
   const partes = d.tematicas.filter((t) => t.cantidad > 0)
   const fijas = [...new Set(d.preguntas)]
   if (d.seleccion === 'azar') {
-    if (!partes.length) return 'Indica cuántas preguntas tomar de al menos una temática.'
+    if (!partes.length) return 'Indica cuántas preguntas tomar de al menos un banco.'
     for (const t of partes) {
       const x = disponibles.find((v) => v.id === t.id)
-      if (!x) return 'Una de las temáticas ya no existe. Recarga la página.'
+      if (!x) return 'Uno de los bancos ya no existe. Recarga la página.'
       if (!Number.isInteger(t.cantidad) || t.cantidad > x.n) return `«${x.nombre}» tiene ${x.n} preguntas y pediste ${t.cantidad}.`
     }
   } else {
     if (!fijas.length) return 'Elige al menos una pregunta.'
-    const [{ n }] = await sql`select count(*)::int as n from preguntas p join tematicas t on t.id = p.tematica_id where t.curso_id = ${d.curso} and p.id = any(${fijas}::int[])`
+    const [{ n }] = await sql`select count(*)::int as n from preguntas p where p.id = any(${fijas}::int[])`
     if (n !== fijas.length) return 'Una de las preguntas elegidas ya no existe. Recarga la página.'
   }
 
