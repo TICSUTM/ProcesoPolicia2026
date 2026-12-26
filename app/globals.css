@@ -104,6 +104,12 @@ table.datos { border-collapse: collapse; width: 100%; }
 .seleccion { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.6rem 1.1rem; border-bottom: 1px solid var(--formulario); }
 .seleccion .opcion { font-weight: 600; }
 .seleccion .fila { flex-wrap: nowrap; }
+.hoja > .seleccion:last-child { border-bottom: 0; }
+.grupo-bancos > header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1.25rem; padding: 0.6rem 1.1rem; background: var(--formulario-claro); }
+.plegar { flex: 1 1 12rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; min-height: 2.6rem; align-content: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plegar h2::before { content: ''; display: inline-block; margin-right: 0.6rem; border: 0.35rem solid transparent; border-left-color: currentColor; border-right-width: 0; }
+.plegar[aria-expanded=true] h2::before { transform: rotate(90deg); }
+.datos .grupo th { background: var(--formulario-claro); font-weight: 700; }
 .conmutador { display: flex; border: 1px solid var(--verde); border-radius: 4px; overflow: hidden; }
 .conmutador button { border: 0; background: var(--papel); color: var(--verde); font: inherit; font-weight: 600; padding: 0 0.9rem; min-height: 2.5rem; cursor: pointer; }
 .conmutador button[aria-pressed=true] { background: var(--verde); color: #fff; }

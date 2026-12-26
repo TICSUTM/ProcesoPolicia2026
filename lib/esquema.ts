@@ -25,6 +25,7 @@ create table if not exists cursos (
   descripcion text not null default '',
   creado timestamptz not null default now()
 );
+create table if not exists secciones (id serial primary key, nombre text not null unique);
 create table if not exists tematicas (
   id serial primary key,
   nombre text not null
@@ -39,7 +40,10 @@ do $$ begin
       where exists (select 1 from tematicas o where o.nombre = t.nombre and o.id < t.id);
   end if;
 end $$;
-create unique index if not exists tematicas_nombre on tematicas (nombre);
+alter table tematicas add column if not exists seccion_id int references secciones on delete set null;
+-- El nombre se puede repetir en secciones distintas.
+drop index if exists tematicas_nombre;
+create unique index if not exists tematicas_seccion_nombre on tematicas ((coalesce(seccion_id, 0)), nombre);
 create table if not exists preguntas (
   id serial primary key,
   tematica_id int not null references tematicas on delete cascade,

@@ -6,11 +6,15 @@ import { crearCopia, solucion, visible } from '@/lib/calificar'
 import { limpiarHtml } from '@/lib/html'
 import { leerMoodle, type Lectura } from '@/lib/moodle'
 import type { PreguntaBanco } from '@/lib/tipos'
+import { ElegirSeccion, resolverSeccion, type Seccion } from '../secciones'
 
 type Fila = { tematica: string; incluir: boolean; preguntas: PreguntaBanco[] }
 const LOTE = 1_500_000
 
-export function Importador({ temas, banco }: { temas: string[]; banco?: { id: number; nombre: string } }) {
+export function Importador({ temas: todos, secciones, seccionInicial, banco }: { temas: { nombre: string; seccion: number | null }[]; secciones: Seccion[]; seccionInicial: string; banco?: { id: number; nombre: string } }) {
+  const [destino, setDestino] = useState(seccionInicial)
+  const [nueva, setNueva] = useState('')
+  const temas = todos.filter((t) => String(t.seccion ?? 'ninguna') === destino).map((t) => t.nombre)
   const [lectura, setLectura] = useState<Lectura | null>(null)
   const [filas, setFilas] = useState<Fila[]>([])
   const [error, setError] = useState('')
@@ -51,6 +55,13 @@ export function Importador({ temas, banco }: { temas: string[]; banco?: { id: nu
     const usar = filas.filter((f) => f.incluir)
     if (usar.some((f) => !f.tematica.trim())) return setError('Ponle nombre a todos los bancos que vas a guardar.')
     setError('')
+    let seccion: number | null = null
+    if (!banco) {
+      const r = await resolverSeccion(destino, nueva).catch(() => ({ error: 'No hay conexión. Vuelve a intentarlo.' }))
+      if ('error' in r) return setError(r.error)
+      seccion = r.id
+      setDestino(String(r.id ?? 'ninguna'))
+    }
     const crudo = JSON.stringify(usar)
     const archivos = lectura!.archivos.filter((a) => crudo.includes(a.ficha))
     const total = archivos.length + usar.reduce((s, f) => s + f.preguntas.length, 0)
@@ -71,7 +82,7 @@ export function Importador({ temas, banco }: { temas: string[]; banco?: { id: nu
           const lote = [partes.shift()!]
           let peso = lote[0].length
           while (partes.length && lote.length < 50 && peso + partes[0].length < LOTE) { peso += partes[0].length; lote.push(partes.shift()!) }
-          const r = await enviar('/api/importar/preguntas', { headers: { 'Content-Type': 'application/json' }, body: `{${banco ? `"banco":${banco.id},` : ''}"tematica":${JSON.stringify(f.tematica)},"preguntas":[${lote.join(',')}]}` })
+          const r = await enviar('/api/importar/preguntas', { headers: { 'Content-Type': 'application/json' }, body: `{${banco ? `"banco":${banco.id},` : `"seccion":${seccion},`}"tematica":${JSON.stringify(f.tematica)},"preguntas":[${lote.join(',')}]}` })
           suma.nuevas += r.nuevas; suma.repetidas += r.repetidas
           hecho += lote.length
           setAvance({ hecho, total })
@@ -114,6 +125,7 @@ export function Importador({ temas, banco }: { temas: string[]; banco?: { id: nu
         <section className="seccion">
           <h2>Revisa antes de guardar</h2>
           <datalist id="temas">{temas.map((t) => <option key={t} value={t} />)}</datalist>
+          {!banco && <div className="hoja aire"><ElegirSeccion secciones={secciones} valor={destino} cambiar={setDestino} nueva={nueva} cambiarNueva={setNueva} /></div>}
           <ul className="lista hoja">
             {filas.map((f, i) => (
               <li key={i}>

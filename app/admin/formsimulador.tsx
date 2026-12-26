@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { guardarSimulador, preguntasDeBanco, type DatosSimulador } from './acciones'
 
-type Tema = { id: number; nombre: string; n: number }
+type Tema = { id: number; nombre: string; n: number; seccion: string | null }
 type Alumno = { id: number; nombre: string; porCurso: boolean }
 
 export function FormSimulador({ inicial, temas, deBanco, alumnos }: { inicial: DatosSimulador; temas: Tema[]; deBanco: Record<number, number>; alumnos: Alumno[] }) {
@@ -21,7 +21,10 @@ export function FormSimulador({ inicial, temas, deBanco, alumnos }: { inicial: D
   const simple = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
   // Los que ya tienen preguntas tomadas se ven siempre, aunque no coincidan con la búsqueda.
   const elegidas = (id: number) => d.preguntas.filter((x) => banco[x] === id).length
-  const visibles = temas.filter((t) => simple(t.nombre).includes(simple(buscar.trim())) || (d.seleccion === 'azar' ? cantidad(t.id) : elegidas(t.id)) > 0)
+  const visibles = temas.filter((t) => simple(`${t.seccion ?? ''} ${t.nombre}`).includes(simple(buscar.trim())) || (d.seleccion === 'azar' ? cantidad(t.id) : elegidas(t.id)) > 0)
+
+  const grupos = [...new Set(visibles.map((t) => t.seccion))].map((s) => ({ nombre: s ?? 'Sin sección', temas: visibles.filter((t) => t.seccion === s) }))
+  const conTitulos = temas.some((t) => t.seccion)
 
   return (
     <form className="pila" style={{ gap: '1.75rem' }} onSubmit={(e) => { e.preventDefault(); setError(''); empezar(async () => { const m = await guardarSimulador(d); if (m) setError(m) }) }}>
@@ -41,7 +44,7 @@ export function FormSimulador({ inicial, temas, deBanco, alumnos }: { inicial: D
           {d.seleccion === 'azar' ? (
             <div className="tabla"><table className="datos">
               <thead><tr><th>Banco</th><th>Cuántas tomar</th></tr></thead>
-              <tbody>{visibles.map((t) => (
+              {grupos.map((g) => <tbody key={g.nombre}>{conTitulos && <tr className="grupo"><th colSpan={2} scope="rowgroup">{g.nombre}</th></tr>}{g.temas.map((t) => (
                 <tr key={t.id}><td style={{ verticalAlign: 'middle' }}>{t.nombre}</td><td>
                   <div className="fila" style={{ flexWrap: 'nowrap' }}>
                     <input type="number" inputMode="numeric" min={0} max={t.n} style={{ width: '5.5rem' }} aria-label={`Preguntas de ${t.nombre}`} value={cantidad(t.id) || ''} placeholder="0" onChange={(e) => ponCantidad(t.id, Math.floor(Number(e.target.value)) || 0)} />
@@ -50,11 +53,11 @@ export function FormSimulador({ inicial, temas, deBanco, alumnos }: { inicial: D
                   </div>
                   {cantidad(t.id) > t.n && <p className="chico" style={{ color: 'var(--rojo)' }}>Solo hay {t.n}.</p>}
                 </td></tr>
-              ))}</tbody>
+              ))}</tbody>)}
             </table></div>
-          ) : visibles.filter((t) => t.n).map((t) => (
+          ) : grupos.map((g) => <div key={g.nombre}>{conTitulos && <h3 style={{ marginBottom: '0.4rem' }}>{g.nombre}</h3>}{g.temas.filter((t) => t.n).map((t) => (
             <ElegirPreguntas key={t.id} tema={t} elegidas={d.preguntas} cuantas={elegidas(t.id)} alternar={(id) => { setBanco((v) => ({ ...v, [id]: t.id })); pon({ preguntas: alternar(d.preguntas, id) }) }} />
-          ))}
+          ))}</div>)}
           {!visibles.length && <p className="suave">Ningún banco coincide.</p>}
           <p role="status"><strong className="num">{total} {total === 1 ? 'pregunta' : 'preguntas'} en total</strong>{total > 0 && min > 0 && `, unos ${min * 60 / total >= 90 ? `${(min / total).toLocaleString('es-EC', { maximumFractionDigits: 1 })} minutos` : `${Math.round(min * 60 / total)} segundos`} para cada una`}</p>
           <div>

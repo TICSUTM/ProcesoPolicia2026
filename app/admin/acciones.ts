@@ -52,12 +52,56 @@ export async function renombrarBanco(id: number, _: string | null, f: FormData) 
   await exigirAdmin()
   const nombre = txt(f, 'nombre')
   if (!nombre) return 'Error: escribe un nombre.'
-  const [otra] = await sql`select 1 from tematicas where nombre = ${nombre} and id <> ${id}`
-  if (otra) return 'Error: ya hay otro banco con ese nombre.'
+  const [otra] = await sql`select 1 from tematicas where nombre = ${nombre} and id <> ${id} and seccion_id is not distinct from (select seccion_id from tematicas where id = ${id})`
+  if (otra) return 'Error: ya hay otro banco con ese nombre en la sección.'
   await sql`update tematicas set nombre = ${nombre} where id = ${id}`
   refrescar()
   return 'Nombre guardado.'
 }
+// Secciones: solo ordenan los bancos; no afectan a cursos ni simuladores.
+const limpiarNombre = (x: string) => String(x).replace(/\s+/g, ' ').trim().slice(0, 100)
+export async function crearSeccion(nombre: string): Promise<{ id: number } | { error: string }> {
+  await exigirAdmin()
+  const n = limpiarNombre(nombre)
+  if (!n) return { error: 'Escribe el nombre de la sección.' }
+  const [otra] = await sql`select 1 from secciones where lower(nombre) = lower(${n})`
+  const [s] = otra ? [] : await sql`insert into secciones (nombre) values (${n}) on conflict do nothing returning id`
+  if (!s) return { error: `Ya existe una sección llamada «${n}».` }
+  refrescar()
+  return { id: s.id as number }
+}
+export async function renombrarSeccion(id: number, nombre: string): Promise<string | null> {
+  await exigirAdmin()
+  const n = limpiarNombre(nombre)
+  if (!n) return 'Escribe el nombre de la sección.'
+  const [otra] = await sql`select 1 from secciones where lower(nombre) = lower(${n}) and id <> ${id}`
+  if (otra) return `Ya existe una sección llamada «${n}».`
+  await sql`update secciones set nombre = ${n} where id = ${id}`
+  refrescar()
+  return null
+}
+export async function moverBancos(bancos: number[], seccion: number | null): Promise<string | null> {
+  await exigirAdmin()
+  const ids = enteros(bancos)
+  if (seccion !== null && !(await sql`select 1 from secciones where id = ${seccion}`).length) return 'La sección ya no existe. Recarga la página.'
+  const [repetido] = await sql`
+    select nombre from tematicas where id = any(${ids}::int[]) or seccion_id is not distinct from ${seccion}::int group by nombre having count(*) > 1 limit 1`
+  if (repetido) return `Quedarían dos bancos llamados «${repetido.nombre}» en el mismo lugar. Cambia el nombre de uno antes.`
+  await sql`update tematicas set seccion_id = ${seccion} where id = any(${ids}::int[])`
+  refrescar()
+  return null
+}
+/** Quita la sección; sus bancos quedan sin sección. */
+export async function eliminarSeccion(id: number): Promise<string | null> {
+  await exigirAdmin()
+  const suyos = await sql`select id from tematicas where seccion_id = ${id}`
+  const error = await moverBancos(suyos.map((b) => b.id as number), null)
+  if (error) return error
+  await sql`delete from secciones where id = ${id}`
+  refrescar()
+  return null
+}
+
 export async function eliminarBancos(bancos: number[]) {
   await exigirAdmin()
   await sql`delete from tematicas where id = any(${enteros(bancos)}::int[])`

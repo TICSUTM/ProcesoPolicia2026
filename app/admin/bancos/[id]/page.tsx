@@ -15,14 +15,14 @@ type Fila = { id: number; nombre: string; enunciado: string; retro: string; dato
 export default async function PaginaBanco({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ pagina?: string }> }) {
   await exigirAdmin()
   const id = Number((await params).id)
-  const [t] = Number.isInteger(id) ? await sql`select t.id, t.nombre, (select count(*)::int from preguntas where tematica_id = t.id) as n from tematicas t where t.id = ${id}` : []
+  const [t] = Number.isInteger(id) ? await sql`select t.id, t.nombre, (select nombre from secciones where id = t.seccion_id) as seccion, (select count(*)::int from preguntas where tematica_id = t.id) as n from tematicas t where t.id = ${id}` : []
   if (!t) notFound()
   const paginas = Math.max(1, Math.ceil(t.n / POR_PAGINA))
   const pag = Math.min(paginas, Math.max(1, Math.floor(Number((await searchParams).pagina)) || 1))
   const filas = await sql<Fila[]>`select id, nombre, enunciado, retro, datos from preguntas where tematica_id = ${id} order by id limit ${POR_PAGINA} offset ${(pag - 1) * POR_PAGINA}`
   return (
     <>
-      <div className="titulo"><div><Link className="volver" href="/admin/bancos">Bancos de preguntas</Link><h1>{t.nombre}</h1><p className="suave">{t.n} {t.n === 1 ? 'pregunta' : 'preguntas'}</p></div>
+      <div className="titulo"><div><Link className="volver" href="/admin/bancos">Bancos de preguntas</Link><h1>{t.nombre}</h1><p className="suave">{t.n} {t.n === 1 ? 'pregunta' : 'preguntas'}{t.seccion && `, en la sección ${t.seccion}`}</p></div>
         <div className="fila">
           <Link className="boton lleno" href={`/admin/bancos/subir?banco=${id}`}>Agregar preguntas</Link>
           {t.n > 0 && <Confirmar className="boton rojo" accion={vaciarBancos.bind(null, [id])} texto="Vaciar banco" pregunta={`¿Borrar sus ${t.n} preguntas y dejar el banco vacío?`} />}

@@ -21,7 +21,7 @@ function limpiarDatos(d: Datos): Datos | null {
 
 export async function POST(req: Request) {
   if ((await usuarioActual())?.rol !== 'admin') return Response.json({ error: 'Vuelve a ingresar como administrador.' }, { status: 403 })
-  const { banco, tematica, preguntas } = (await req.json()) as { banco?: number; tematica: string; preguntas: PreguntaBanco[] }
+  const { banco, seccion = null, tematica, preguntas } = (await req.json()) as { banco?: number; seccion?: number | null; tematica: string; preguntas: PreguntaBanco[] }
   const nombre = s(tematica).trim().slice(0, 200)
   if (!nombre || !Array.isArray(preguntas)) return Response.json({ error: 'Faltan datos para guardar.' }, { status: 400 })
 
@@ -31,13 +31,17 @@ export async function POST(req: Request) {
     if (!datos || !enunciado) return []
     return [{ nombre: s(p.nombre).slice(0, 300), tipo: datos.tipo, enunciado, retro: limpiarHtml(s(p.retro)), datos, huella: huella(JSON.stringify([enunciado, datos])) }]
   })
+  if (seccion !== null) {
+    const [x] = Number.isInteger(seccion) ? await sql`select 1 from secciones where id = ${seccion}` : []
+    if (!x) return Response.json({ error: 'La sección ya no existe.' }, { status: 404 })
+  }
   if (banco !== undefined) {
     const [b] = Number.isInteger(banco) ? await sql`select 1 from tematicas where id = ${banco}` : []
     if (!b) return Response.json({ error: 'El banco ya no existe.' }, { status: 404 })
   }
   const nuevas = await sql.begin(async (tx) => {
-    const [t] = banco !== undefined ? [{ id: banco }] : await tx`insert into tematicas (nombre) values (${nombre})
-      on conflict (nombre) do update set nombre = excluded.nombre returning id`
+    const [t] = banco !== undefined ? [{ id: banco }] : await tx`insert into tematicas (nombre, seccion_id) values (${nombre}, ${seccion})
+      on conflict ((coalesce(seccion_id, 0)), nombre) do update set nombre = excluded.nombre returning id`
     let k = 0
     for (const f of filas) {
       const r = await tx`insert into preguntas (tematica_id, nombre, tipo, enunciado, retro, datos, huella)
