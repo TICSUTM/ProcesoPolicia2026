@@ -5,6 +5,7 @@ import { Pregunta } from '@/componentes/pregunta'
 import { crearCopia, solucion, visible } from '@/lib/calificar'
 import { limpiarHtml } from '@/lib/html'
 import { leerMoodle, type Lectura } from '@/lib/moodle'
+import { formulasConError } from '@/lib/revisarmate'
 import type { PreguntaBanco } from '@/lib/tipos'
 import { ElegirSeccion, resolverSeccion, type Seccion } from '../secciones'
 
@@ -18,6 +19,7 @@ export function Importador({ temas: todos, secciones, seccionInicial, banco }: {
   const [lectura, setLectura] = useState<Lectura | null>(null)
   const [filas, setFilas] = useState<Fila[]>([])
   const [error, setError] = useState('')
+  const [malas, setMalas] = useState<{ nombre: string; formula: string }[]>([])
   const [avance, setAvance] = useState<{ hecho: number; total: number } | null>(null)
   const [fin, setFin] = useState<{ nuevas: number; repetidas: number } | null>(null)
 
@@ -39,6 +41,7 @@ export function Importador({ temas: todos, secciones, seccionInicial, banco }: {
         for (const g of l.grupos)
           nuevas.push({ tematica: g.categoria || f.name.replace(/\.xml$/i, ''), incluir: true, preguntas: JSON.parse(mover(JSON.stringify(g.preguntas))) })
       }
+      setMalas(await formulasConError(nuevas.flatMap((f) => f.preguntas)).catch(() => []))
       setLectura(total); setFilas(nuevas)
       if (!nuevas.length) setError('No se encontró ninguna pregunta que se pueda usar.')
     } catch (e) { setError((e as Error).message) }
@@ -139,6 +142,11 @@ export function Importador({ temas: todos, secciones, seccionInicial, banco }: {
           {lectura.omitidas.length > 0 && (
             <details className="aviso"><summary>{lectura.omitidas.length} preguntas no se pueden usar</summary>
               <ul>{lectura.omitidas.slice(0, 200).map((o, i) => <li key={i}>{o.nombre}: {o.motivo}</li>)}</ul></details>
+          )}
+          {malas.length > 0 && (
+            <details className="aviso"><summary>{malas.length} {malas.length === 1 ? 'pregunta tiene una fórmula mal escrita' : 'preguntas tienen fórmulas mal escritas'}</summary>
+              <p>Se pueden guardar, pero esa fórmula se verá en rojo y sin dibujar. Conviene corregirla en el XML.</p>
+              <ul>{malas.slice(0, 200).map((o, i) => <li key={i}>{o.nombre || '(sin nombre)'}: <code>{o.formula}</code></li>)}</ul></details>
           )}
           {lectura.avisos.map((a) => <p className="aviso" key={a}>{a}</p>)}
           <div className="fila">

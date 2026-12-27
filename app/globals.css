@@ -164,6 +164,11 @@ legend { font-weight: 700; font-size: 1.1rem; padding: 0; margin-bottom: 0.75rem
 .contenido audio { width: 100%; max-width: 26rem; display: block; margin: 0.5rem 0; }
 .contenido table { border-collapse: collapse; display: block; overflow-x: auto; }
 .contenido td, .contenido th { border: 1px solid var(--formulario); padding: 0.3rem 0.6rem; }
+.alternativa .katex-display, .pareja .katex-display { margin: 0; text-align: left; }
+.alternativa .katex-display > .katex, .pareja .katex-display > .katex { text-align: left; }
+.contenido .katex-error { overflow-wrap: anywhere; }
+.claves { list-style: none; margin: 0 0 0.75rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; }
+.claves li { display: flex; align-items: center; gap: 0.5rem; }
 .contenido .katex-display { overflow-x: auto; overflow-y: hidden; }
 
 /* Rendir */

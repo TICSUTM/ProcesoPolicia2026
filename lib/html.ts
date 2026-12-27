@@ -1,8 +1,9 @@
 import sanitizar from 'sanitize-html'
+import { protegerFormulas } from './mate'
 
 /** Limpia el HTML que viene en el XML: deja el formato, quita scripts, eventos y estilos ajenos. */
 export const limpiarHtml = (h: string) =>
-  sanitizar(h, {
+  sanitizar(protegerFormulas(h), {
     allowedTags: ['p', 'br', 'div', 'span', 'b', 'strong', 'i', 'em', 'u', 's', 'sub', 'sup', 'ul', 'ol', 'li', 'blockquote', 'pre', 'code',
       'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'caption', 'img', 'audio', 'source', 'a'],
     allowedAttributes: {

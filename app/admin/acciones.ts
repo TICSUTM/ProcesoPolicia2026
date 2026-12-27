@@ -6,6 +6,7 @@ import { cifrarClave, generarClave } from '@/lib/claves'
 import { sql } from '@/lib/db'
 import { deCampo } from '@/lib/fechas'
 import { aTexto } from '@/lib/html'
+import { recortar } from '@/lib/mate'
 
 const txt = (f: FormData, k: string, max = 200) => String(f.get(k) ?? '').trim().slice(0, max)
 const ids = (f: FormData, k: string) => f.getAll(k).map(Number).filter(Number.isInteger)
@@ -123,7 +124,7 @@ export async function vaciarBancos(bancos: number[]) {
 export async function preguntasDeBanco(id: number) {
   await exigirAdmin()
   const ps = await sql`select id, enunciado from preguntas where tematica_id = ${id} order by id`
-  return ps.map((p) => ({ id: p.id as number, texto: aTexto(p.enunciado).slice(0, 160) }))
+  return ps.map((p) => ({ id: p.id as number, texto: recortar(aTexto(p.enunciado), 160) }))
 }
 export async function eliminarPregunta(id: number) {
   await exigirAdmin()

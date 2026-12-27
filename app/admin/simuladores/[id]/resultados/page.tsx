@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation'
 import { exigirAdmin } from '@/lib/auth'
 import { sql } from '@/lib/db'
 import { fecha, num } from '@/lib/fechas'
+import { Texto } from '@/componentes/contenido'
 import { aTexto } from '@/lib/html'
+import { recortar } from '@/lib/mate'
 import { cerrarVencidos, simuladoresDe } from '@/lib/intentos'
 
 export default async function Resultados({ params }: { params: Promise<{ id: string }> }) {
@@ -46,7 +48,7 @@ export default async function Resultados({ params }: { params: Promise<{ id: str
       {falladas.length > 0 && (
         <section className="seccion"><h2>Preguntas que más fallan</h2>
           <ul className="lista hoja">{falladas.map((f) => (
-            <li key={f.pregunta_id}><div className="cuerpo"><span>{aTexto(f.enunciado).slice(0, 220)}</span><span className="chico suave">{f.tematica}</span></div><span className="num">Fallada {f.mal} de {f.n} veces</span></li>
+            <li key={f.pregunta_id}><div className="cuerpo"><Texto>{recortar(aTexto(f.enunciado), 220)}</Texto><span className="chico suave">{f.tematica}</span></div><span className="num">Fallada {f.mal} de {f.n} veces</span></li>
           ))}</ul>
         </section>
       )}

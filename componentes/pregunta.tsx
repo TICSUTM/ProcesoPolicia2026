@@ -1,6 +1,7 @@
 'use client'
 import type { PreguntaVisible, Respuesta, Solucion } from '@/lib/tipos'
-import { Contenido } from './contenido'
+import { tieneFormulas } from '@/lib/mate'
+import { Contenido, Texto } from './contenido'
 
 export const letra = (i: number) => String.fromCharCode(65 + i)
 
@@ -9,6 +10,8 @@ export function Pregunta({ p, respuesta, cambiar, solucion, previa }: { p: Pregu
   const fija = !cambiar || Boolean(solucion)
   const marcadas = Array.isArray(respuesta) ? (respuesta as number[]) : [respuesta as number]
   const s = solucion
+  // Una lista desplegable no puede dibujar fórmulas: se muestran aparte con una letra.
+  const conLetras = p.lista?.some(tieneFormulas)
   return (
     <>
       <Contenido html={p.enunciado} className="enunciado" />
@@ -46,6 +49,7 @@ export function Pregunta({ p, respuesta, cambiar, solucion, previa }: { p: Pregu
       )}
       {p.tipo === 'emparejar' && (
         <div>
+          {conLetras && <ul className="claves">{p.lista!.map((x, k) => <li key={x}><span className="burbuja" aria-hidden>{letra(k)}</span><Texto>{x}</Texto></li>)}</ul>}
           {p.pares!.map((html, i) => {
             const v = (respuesta as string[] | null)?.[i] ?? ''
             return (
@@ -57,9 +61,9 @@ export function Pregunta({ p, respuesta, cambiar, solucion, previa }: { p: Pregu
                     onChange={(e) => cambiar?.(p.pares!.map((_, k) => (k === i ? e.target.value : (respuesta as string[] | null)?.[k] ?? '')))}
                   >
                     <option value="">Elige…</option>
-                    {p.lista!.map((x) => <option key={x}>{x}</option>)}
+                    {p.lista!.map((x, k) => <option key={x} value={x}>{conLetras ? `Opción ${letra(k)}` : x}</option>)}
                   </select>
-                  {s && <span className="chico">{v === s.pares![i] ? <strong>Correcta</strong> : <>Correcta: <strong>{s.pares![i]}</strong></>}</span>}
+                  {s && <span className="chico">{v === s.pares![i] ? <strong>Correcta</strong> : <>Correcta: <strong><Texto>{s.pares![i]}</Texto></strong></>}</span>}
                 </div>
               </div>
             )
@@ -69,7 +73,7 @@ export function Pregunta({ p, respuesta, cambiar, solucion, previa }: { p: Pregu
       {s && (!previa || s.texto || s.retro) && (
         <div className={`explica ${s.fraccion < 1 ? 'mal' : ''}`} role="status">
           {!previa && <strong>{respuesta === null ? 'Sin responder' : s.fraccion >= 1 ? 'Correcto' : s.fraccion > 0 ? `Parcialmente correcto (${Math.round(s.fraccion * 100)} %)` : 'Incorrecto'}</strong>}
-          {s.texto && (previa || s.fraccion < 1) && <p>Respuesta correcta: <strong>{s.texto}</strong></p>}
+          {s.texto && (previa || s.fraccion < 1) && <p>Respuesta correcta: <strong><Texto>{s.texto}</Texto></strong></p>}
           {s.retro && <Contenido html={s.retro} />}
         </div>
       )}

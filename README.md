@@ -22,7 +22,7 @@ Hecho con Next.js y Postgres, para publicarse en Vercel.
 
 ## Preguntas compatibles
 
-Opción múltiple (una o varias respuestas), verdadero/falso, respuesta corta, numérica y emparejamiento, con imágenes, audio y fórmulas LaTeX. Las de otros tipos (Cloze, ensayo, arrastrar…) se listan al subir el archivo y no se guardan. Cada imagen o audio puede pesar hasta 4 MB.
+Opción múltiple (una o varias respuestas), verdadero/falso, respuesta corta, numérica y emparejamiento, con imágenes, audio y fórmulas LaTeX (`\( \)`, `\[ \]`, `$$ $$`, `$ $`, `[tex]`, `\begin{…}` y química con `\ce{}`). Las de otros tipos (Cloze, ensayo, arrastrar…) se listan al subir el archivo y no se guardan. Cada imagen o audio puede pesar hasta 4 MB.
 
 No subas los bancos reales a este repositorio: contienen las respuestas. La carpeta `bancos/` está ignorada por Git.
 

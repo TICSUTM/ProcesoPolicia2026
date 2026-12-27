@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
+import { Texto } from '@/componentes/contenido'
 import { guardarSimulador, preguntasDeBanco, type DatosSimulador } from './acciones'
 
 type Tema = { id: number; nombre: string; n: number; seccion: string | null }
@@ -117,7 +118,7 @@ function ElegirPreguntas({ tema, elegidas, cuantas, alternar }: { tema: Tema; el
       <summary>{tema.nombre} <span className="suave num" style={{ fontWeight: 400 }}>{cuantas} de {tema.n}</span></summary>
       <div style={{ maxHeight: '22rem', overflowY: 'auto', paddingLeft: '0.3rem' }}>
         {falla ? <p>No se pudieron cargar. <button type="button" className="enlace" onClick={cargar}>Reintentar</button></p> : !lista && <p className="suave">Cargando…</p>}
-        {lista?.map((p) => <label className="opcion" key={p.id}><input type="checkbox" checked={elegidas.includes(p.id)} onChange={() => alternar(p.id)} /><span>{p.texto}</span></label>)}
+        {lista?.map((p) => <label className="opcion" key={p.id}><input type="checkbox" checked={elegidas.includes(p.id)} onChange={() => alternar(p.id)} /><Texto>{p.texto}</Texto></label>)}
       </div>
     </details>
   )
