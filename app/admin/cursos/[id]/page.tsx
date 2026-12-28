@@ -22,7 +22,7 @@ export default async function Curso({ params }: { params: Promise<{ id: string }
     <>
       <div className="titulo"><div><Link className="volver" href="/admin">Cursos</Link><h1>{c.nombre}</h1><p className="suave">{inscritos.length} {inscritos.length === 1 ? 'alumno' : 'alumnos'}</p></div><AlumnosCurso curso={id} nombre={c.nombre} alumnos={alumnos} inscritos={inscritos} /></div>
       <section className="seccion">
-        <header><h2>Simuladores</h2>{hay && <Link className="boton lleno" href={`/admin/cursos/${id}/simulador`}>Crear simulador</Link>}</header>
+        <header><h2>Simuladores</h2>{hay && <div className="fila"><Link className="boton" href={`/admin/cursos/${id}/varios`}>Crear varios</Link><Link className="boton lleno" href={`/admin/cursos/${id}/simulador`}>Crear simulador</Link></div>}</header>
         <ul className="lista hoja">
           {sims.map((s) => (
             <li key={s.id}>

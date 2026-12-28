@@ -143,29 +143,68 @@ async function limpiarArchivos() {
 }
 
 // Simuladores
-export type DatosSimulador = {
-  id?: number; curso: number; nombre: string; instrucciones: string; seleccion: 'azar' | 'fija'
-  tematicas: { id: number; cantidad: number }[]; preguntas: number[]; minutos: string; intentos: string
+/** Lo que comparten todos los simuladores que se crean juntos. */
+export type Ajustes = {
+  curso: number; instrucciones: string; minutos: string; intentos: string
   notaMax: string; penalizacion: string; mezclarPreguntas: boolean; mezclarOpciones: boolean
   revision: 'inmediata' | 'final' | 'nunca'; abre: string; cierra: string; publicado: boolean; alumnos: number[]
 }
-export async function guardarSimulador(d: DatosSimulador): Promise<string> {
-  await exigirAdmin()
+export type DatosSimulador = Ajustes & {
+  id?: number; nombre: string; seleccion: 'azar' | 'fija'; tematicas: { id: number; cantidad: number }[]; preguntas: number[]
+}
+function revisarAjustes(d: Ajustes) {
   const entero = (s: string) => (s.trim() === '' ? null : Number(s))
-  const nombre = d.nombre.trim().slice(0, 200)
   const minutos = entero(d.minutos)
   const intentos = entero(d.intentos)
   const notaMax = Number(d.notaMax.replace(',', '.'))
   const pena = Number(d.penalizacion.replace(',', '.'))
   const abre = deCampo(d.abre)
   const cierra = deCampo(d.cierra)
-  if (!nombre) return 'Ponle un nombre al simulador.'
   if (minutos !== null && !(Number.isInteger(minutos) && minutos >= 1 && minutos <= 1440)) return 'El tiempo debe ser un número entero entre 1 y 1440 minutos.'
   if (intentos !== null && !(Number.isInteger(intentos) && intentos >= 1 && intentos <= 1000)) return 'Los intentos deben ser un número entero desde 1.'
   if (!(notaMax > 0 && notaMax <= 10000)) return 'La nota máxima debe ser mayor que 0.'
   if (!(pena >= 0 && pena <= 1)) return 'La penalización debe estar entre 0 y 1.'
   if (abre && cierra && abre >= cierra) return 'La fecha de cierre debe ser posterior a la de apertura.'
-  if (!['azar', 'fija'].includes(d.seleccion) || !['inmediata', 'final', 'nunca'].includes(d.revision)) return 'Hay una opción no válida.'
+  if (!['inmediata', 'final', 'nunca'].includes(d.revision)) return 'Hay una opción no válida.'
+  return {
+    curso_id: d.curso, instrucciones: d.instrucciones.trim().slice(0, 5000), minutos, max_intentos: intentos,
+    nota_max: notaMax, penalizacion: pena, mezclar_preguntas: d.mezclarPreguntas, mezclar_opciones: d.mezclarOpciones,
+    revision: d.revision, abre, cierra, publicado: d.publicado,
+  }
+}
+
+/** Crea un simulador por cada banco, todos con los mismos ajustes. O se crean todos o ninguno. */
+export async function crearVarios(d: Ajustes, filas: { banco: number; nombre: string; cantidad: number }[]): Promise<string> {
+  await exigirAdmin()
+  const ajustes = revisarAjustes(d)
+  if (typeof ajustes === 'string') return ajustes
+  if (!filas.length || filas.length > 200) return 'Marca al menos un banco.'
+  const bancos = await sql`select t.id, t.nombre, count(p.id)::int as n from tematicas t left join preguntas p on p.tematica_id = t.id where t.id = any(${enteros(filas.map((f) => f.banco))}::int[]) group by t.id`
+  for (const f of filas) {
+    const b = bancos.find((x) => x.id === f.banco)
+    if (!b) return 'Uno de los bancos ya no existe. Recarga la página.'
+    if (!f.nombre.trim()) return `Ponle nombre al simulador de «${b.nombre}».`
+    if (!Number.isInteger(f.cantidad) || f.cantidad < 1) return `Indica cuántas preguntas tomar de «${b.nombre}».`
+    if (f.cantidad > b.n) return `«${b.nombre}» tiene ${b.n} preguntas y pediste ${f.cantidad}.`
+  }
+  await sql.begin(async (tx) => {
+    for (const f of filas) {
+      const [{ id }] = await tx`insert into simuladores ${tx({ ...ajustes, nombre: f.nombre.trim().slice(0, 200), seleccion: 'azar' })} returning id`
+      await tx`insert into simulador_tematicas (simulador_id, tematica_id, cantidad) values (${id}, ${f.banco}, ${f.cantidad})`
+      await tx`insert into acceso_simuladores (usuario_id, simulador_id) select id, ${id}::int from usuarios where id = any(${enteros(d.alumnos)}::int[]) and rol = 'estudiante'`
+    }
+  })
+  refrescar()
+  redirect(`/admin/cursos/${d.curso}`)
+}
+
+export async function guardarSimulador(d: DatosSimulador): Promise<string> {
+  await exigirAdmin()
+  const nombre = d.nombre.trim().slice(0, 200)
+  if (!nombre) return 'Ponle un nombre al simulador.'
+  const ajustes = revisarAjustes(d)
+  if (typeof ajustes === 'string') return ajustes
+  if (!['azar', 'fija'].includes(d.seleccion)) return 'Hay una opción no válida.'
 
   const disponibles = await sql`select t.id, t.nombre, count(p.id)::int as n from tematicas t left join preguntas p on p.tematica_id = t.id group by t.id`
   const partes = d.tematicas.filter((t) => t.cantidad > 0)
@@ -184,11 +223,7 @@ export async function guardarSimulador(d: DatosSimulador): Promise<string> {
   }
 
   await sql.begin(async (tx) => {
-    const fila = {
-      curso_id: d.curso, nombre, instrucciones: d.instrucciones.trim().slice(0, 5000), seleccion: d.seleccion, minutos, max_intentos: intentos,
-      nota_max: notaMax, penalizacion: pena, mezclar_preguntas: d.mezclarPreguntas, mezclar_opciones: d.mezclarOpciones,
-      revision: d.revision, abre, cierra, publicado: d.publicado,
-    }
+    const fila = { ...ajustes, nombre, seleccion: d.seleccion }
     const [{ id }] = d.id
       ? await tx`update simuladores set ${tx(fila)} where id = ${d.id} and curso_id = ${d.curso} returning id`
       : await tx`insert into simuladores ${tx(fila)} returning id`

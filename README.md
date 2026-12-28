@@ -17,7 +17,7 @@ Hecho con Next.js y Postgres, para publicarse en Vercel.
 ## Uso
 
 1. **Preguntas > Subir XML.** Cada categoría del archivo se guarda como un banco, que sirve para cualquier curso. Se pueden renombrar antes de guardar. Las secciones agrupan los bancos por materia. Para probar, usa `ejemplos/ingles-ejemplo.xml`.
-2. **Cursos > Crear simulador.** Cantidad por banco o preguntas elegidas, tiempo, intentos, nota, penalización, revisión y fechas.
+2. **Cursos > Crear simulador**, o **Crear varios** para hacer uno por banco con los mismos ajustes. Cantidad por banco o preguntas elegidas, tiempo, intentos, nota, penalización, revisión y fechas.
 3. **Alumnos.** Crea cada cuenta con su usuario, contraseña y accesos, y copia el mensaje con las credenciales.
 
 ## Preguntas compatibles

@@ -87,6 +87,14 @@ table.datos { border-collapse: collapse; width: 100%; }
 .tarjeta .pie.dos { grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .tarjeta .pie button { position: relative; z-index: 1; }
 
+/* Crear varios simuladores */
+.varios { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.9rem; align-items: center; padding: 0.6rem 1.1rem; }
+.varios + .varios { border-top: 1px solid var(--formulario-claro); }
+.varios > label { cursor: pointer; }
+.varios .detalle { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1fr) clamp(5rem, 20vw, 7rem); gap: 0.75rem; }
+@media (max-width: 34rem) { .varios .detalle { grid-column: 1 / -1; } }
+.varios.marcado { background: #f5faf7; }
+
 /* Ventanas */
 .modal { width: min(32rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 0; border-radius: 6px; background: var(--papel); color: var(--tinta); }
 .modal::backdrop { background: rgb(10 63 47 / 0.55); }
